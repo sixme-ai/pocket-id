@@ -5,4 +5,19 @@ The issuer is https://localhost:<selected-port> (default 14411). Discovery is /.
 
 The default resource is http://localhost:18080/mcp and the public PKCE callback is http://localhost:3000/callback. The bootstrap validates discovery and the introspection endpoint before authorizing any local provisioning request. The login link, local OAuth registry and workload/server private keys stay with the installation owner. Share only the public CA, its fingerprint, public client ID and public profile details. Security binds the profile independently.
 
+First browser sign-in
+
+After trusting the installation's public CA in Firefox ESR, use the issuer and port selected above.
+- A Pocket ID instance with zero users accepts /setup and redirects to /signup/setup. The owner selects Sign Up, then Add Passkey, and confirms on their authenticator.
+- This installer already creates the lab administrator agent-tester, so /setup shows “Not found”. For the first sign-in, read <install>/.login-link.txt (0600) privately and open its one-time URL in Firefox ESR. Select Add Passkey and confirm on your authenticator. Keep the URL private.
+- For later sign-ins, open /login at the same issuer (by default https://localhost:14411/login) and use your own passkey. Other users sign in with their own accounts and passkeys. Restarting refreshes the private link file. The URL expires after one hour or its first use.
+
 Stop with <install>/stop.sh. Restart with the identical .run and directory, without prompting again. The chosen port, original TLS identity and OAuth registration are retained. To change the port, provision a fresh directory; supplying a different POCKET_ID_HTTPS_PORT on restart is rejected. Another installer build requires a separate directory. Stop the old HTTPS test instance before using the same reserved profile ports in a separate installation. The HTTP DevKit profile has separate ports and directories.
+
+Aquifer uses the same issuer and introspection endpoint. On an isolated laboratory host, choose a fresh, private absolute directory and run the verified HTTPS installer:
+
+  POCKET_ID_HTTPS_PORT=14411 POCKET_ID_INSTALL_DIR=/absolute/private/issuer ./pocket-id-local-agent-https-v1-linux-amd64.run --profile aquifer
+
+The public MCP client uses PKCE, the callback https://localhost:3000/callback and the delegated scope aquifer:mcp for https://localhost:18443/mcp. The separate confidential Web client uses PKCE and only https://localhost:18443/login/oauth2/code/pocket-id. Its public origin is https://localhost:18443. Restarts in the same directory retain the selection. Each profile needs its own directory. The HTTPS issuer port serves one installation at a time.
+
+The installation owner supplies AQUIFER_OAUTH_ISSUER=https://localhost:<selected-port> and AQUIFER_REVIEW_PUBLIC_ORIGIN=https://localhost:18443 to the consumer. Read human_client_id into AQUIFER_OAUTH_MCP_CLIENT_ID and web_client_id into AQUIFER_OIDC_WEB_CLIENT_ID. Supply web_client_secret privately as AQUIFER_OIDC_WEB_CLIENT_SECRET from the same installation's .local-oauth.json (mode 0600). The federated workload key stays with the MCP backend. Configure browser and JVM trust for the public CA of this installation before either flow.
