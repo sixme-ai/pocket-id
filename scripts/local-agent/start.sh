@@ -94,13 +94,17 @@ if (( !alive )); then
   printf '%s\n' "$pid" > .pocket-id.pid
 fi
 ./bootstrap "${args[@]}" || { echo 'Read logs/pocket-id.log for startup errors' >&2; exit 1; }
-if [[ "$profile" == https ]]; then
-  "${server[@]}" one-time-access-token agent-tester > .login-link.txt
-else
-  ./pocket-id one-time-access-token agent-tester | tee .login-link.txt
-fi
-chmod 600 .login-link.txt
+# Publish the complete one-time link privately, including when renewing it on restart
+(
+  login_file="$(mktemp .login-link.XXXXXXXX)"
+  trap 'rm -f -- "$login_file"' EXIT
+  "${server[@]}" one-time-access-token agent-tester > "$login_file"
+  mv -fT -- "$login_file" .login-link.txt
+)
 trap - EXIT
 printf '\nPocket ID ready on %s (PID %s)\n' "$origin" "$pid"
 printf 'Local admin test API key: STATIC_API_KEY in private .env (unique to this installation)\n'
-printf 'OAuth test clients: .local-oauth.json | Login code: .login-link.txt\n'
+printf 'OAuth test clients: .local-oauth.json\n'
+printf 'The lab administrator agent-tester is provisioned. Initial /setup is closed.\n'
+printf 'For first sign-in, privately open the one-time URL from %s/.login-link.txt in Firefox ESR. Select Add Passkey and confirm on your authenticator.\n' "$PWD"
+printf 'For later sign-ins, use your own passkey at %s/login.\n' "$origin"

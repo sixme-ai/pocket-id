@@ -145,6 +145,15 @@ jobs:
           test -s "$location/.local-oauth.json"
           POCKET_ID_INSTALL_DIR="$location" timeout 60s "$installer" > "$RUNNER_TEMP/second-start.log" 2>&1
           grep -Fq 'Initial human administrator already exists' "$RUNNER_TEMP/second-start.log"
+          test "$(stat -c '%a' "$location/.login-link.txt")" = 600
+          grep -Fq 'http://localhost:1411/lc/' "$location/.login-link.txt"
+          for log in "$RUNNER_TEMP/first-start.log" "$RUNNER_TEMP/second-start.log"; do
+            grep -Fq 'http://localhost:1411/login' "$log"
+            if grep -Fq '/lc/' "$log"; then
+              echo 'One-time sign-in URL appeared in installer output'
+              exit 1
+            fi
+          done
           INSTALL_DIR="$location" python3 - <<'PY'
           import json
           import os
